@@ -2,12 +2,17 @@
 require 'includes/db.php';
 
 try {
-    $stmt = $pdo->prepare("SELECT * FROM destinations ORDER BY number_of_bookings DESC");
-    $stmt->execute();
+    $stmt = $conn->prepare("SELECT * FROM destinations ORDER BY number_of_bookings DESC");
     if (!$stmt) {
-        throw new Exception("bestemmingen query kon niet worden voorbereid of uitgevoerd.");
+        throw new Exception("bestemmingen query kon niet worden voorbereid.");
     }
-    $bestemmingen = $stmt->fetchAll();
+    $stmt->execute();
+
+    // get_result() haalt het resultaat van de uitgevoerde query op.
+    // fetch_all(MYSQLI_ASSOC) geeft alle rijen terug als associatieve arrays, net zoals PDO::FETCH_ASSOC deed.
+    // Daardoor kun je in de HTML hieronder gewoon $bestemming['city'] blijven gebruiken.
+    $result = $stmt->get_result();
+    $bestemmingen = $result->fetch_all(MYSQLI_ASSOC);
 } catch (Exception $e) {
 
     echo "<p>Er is een fout opgetreden bij het ophalen van de bestemmingen.</p>";
