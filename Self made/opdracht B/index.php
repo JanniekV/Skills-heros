@@ -2,33 +2,34 @@
 session_start();
 require_once 'includes/db.php';
 
+//vooraf gedefinieerde variabelen
 $name = $psw1 = $psw2 = $psw = "";
 $nameErr = $psw1Err = $psw2Err = $psw3Err = $loginErr = $loginPswErr = $loginNameErr = "";
 
 //login sectie 
-
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["login"])) {
+    //checkt of de gebruikersnaam is ingevuld
     if (empty(trim($_POST["username"]))) {
         $loginNameErr = "Gebruikersnaam is verplicht";
     } else {
         $name = trim($_POST["username"]);
     }
-
+    // checkt of het wachtwoord is ingevuld
     if (empty(trim($_POST["psw"]))) {
         $loginPswErr = "Wachtwoord is verplicht";
     } else {
         $psw = trim($_POST["psw"]);
     }
-
+    //checkt of er geen errors zijn bij de naam en wachtwoorden.
     if ($loginNameErr == "" && $loginPswErr == "") {
+        //haalt Id en wachtwoord op uit de database
         $sql = "SELECT id, wachtwoord FROM gebruikers WHERE gebruikersnaam = ?";
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("s", $name);
         $stmt->execute();
         $result = $stmt->get_result();
         $row = $result->fetch_assoc();
-        var_dump($row);
-
+        //vergelijkt de wachtwoorden die gekoppeld zijn aan de gebruikersnaam die is ingevult 
         if ($row && password_verify($psw, $row["wachtwoord"])) {
             $_SESSION["gebruiker_id"] = $row["id"];
             header("Location: overzicht.php");
@@ -41,6 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["login"])) {
 
 // sign up sectie
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"])) {
+    //controleert of de naam is ingevuld
     if (empty(trim($_POST["uname"]))) {
         $nameErr = "Name is required";
     } else {
@@ -49,6 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"])) {
         if (!preg_match("/^[a-zA-Z-' ]*$/", $name)) {
             $nameErr = "Only letters and white space allowed";
         } else {
+            // controleert of de naam al bestaat 
             $sql = "SELECT id FROM gebruikers WHERE gebruikersnaam = ?";
             $stmt = $conn->prepare($sql);
             $stmt->bind_param("s", $name);
@@ -62,7 +65,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"])) {
             $stmt->close();
         }
     }
-
+    //controleert of het wachtwoord is ingevuld
     if (empty(trim($_POST["psw1"]))) {
         $psw1Err = "password is required";
     } else {
@@ -72,17 +75,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"])) {
     if (empty(trim($_POST["psw2"]))) {
         $psw2Err = "password is required";
     } else {
+        //controleeert of de w3achtwoorden overeen komen 
         $psw2 = trim($_POST["psw2"]);
         if ($psw1 !== $psw2)
             $psw3Err = "Passworden komen niet overeen";
         else {
+            //hashed het wachtwoord als beide wachtwoorden overeen komen 
             $pswHash = password_hash($psw1, PASSWORD_DEFAULT);
         }
     }
 }
 // user aanmaken als er geen errors zijn in de signup sectie
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"]) && $nameErr == "" && $psw1Err == "" && $psw2Err == "" && $psw3Err == "") {
-    // hier pas je INSERT
     $sql = "INSERT INTO gebruikers (gebruikersnaam, wachtwoord) VALUES (?, ?)";
 
     // Prepare the SQL query template

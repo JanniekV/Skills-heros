@@ -1,4 +1,5 @@
 <?php
+//gegevens voor de connectie van de database
 $servername = "localhost";
 $username = "root";
 $password = "root";
