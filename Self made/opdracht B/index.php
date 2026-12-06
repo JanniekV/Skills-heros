@@ -1,13 +1,46 @@
 <?php
+session_start();
 require_once 'includes/db.php';
 
-$name = $psw1 = $psw2 = "";
-$nameErr = $psw1Err = $psw2Err = $psw3Err = "";
+$name = $psw1 = $psw2 = $psw = "";
+$nameErr = $psw1Err = $psw2Err = $psw3Err = $loginErr = $loginPswErr = $loginNameErr = "";
 
+//login sectie 
 
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["login"])) {
+    if (empty(trim($_POST["username"]))) {
+        $loginNameErr = "Gebruikersnaam is verplicht";
+    } else {
+        $name = trim($_POST["username"]);
+    }
+
+    if (empty(trim($_POST["psw"]))) {
+        $loginPswErr = "Wachtwoord is verplicht";
+    } else {
+        $psw = trim($_POST["psw"]);
+    }
+
+    if ($loginNameErr == "" && $loginPswErr == "") {
+        $sql = "SELECT id, wachtwoord FROM gebruikers WHERE gebruikersnaam = ?";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("s", $name);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+        var_dump($row);
+
+        if ($row && password_verify($psw, $row["wachtwoord"])) {
+            $_SESSION["gebruiker_id"] = $row["id"];
+            header("Location: overzicht.php");
+            exit();
+        } else {
+            $loginErr = "Gebruikersnaam of wachtwoord onjuist";
+        }
+    }
+}
 
 // sign up sectie
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"])) {
     if (empty(trim($_POST["uname"]))) {
         $nameErr = "Name is required";
     } else {
@@ -15,6 +48,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // check if name only contains letters and whitespace
         if (!preg_match("/^[a-zA-Z-' ]*$/", $name)) {
             $nameErr = "Only letters and white space allowed";
+        } else {
+            $sql = "SELECT id FROM gebruikers WHERE gebruikersnaam = ?";
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param("s", $name);
+            $stmt->execute();
+            $result = $stmt->get_result();
+
+            if ($result->num_rows > 0) {
+                $nameErr = "Deze gebruikersnaam bestaat al";
+            }
+
+            $stmt->close();
         }
     }
 
@@ -34,7 +79,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $pswHash = password_hash($psw1, PASSWORD_DEFAULT);
         }
     }
-
+}
+// user aanmaken als er geen errors zijn in de signup sectie
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["registreer"]) && $nameErr == "" && $psw1Err == "" && $psw2Err == "" && $psw3Err == "") {
+    // hier pas je INSERT
     $sql = "INSERT INTO gebruikers (gebruikersnaam, wachtwoord) VALUES (?, ?)";
 
     // Prepare the SQL query template
@@ -42,19 +90,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // Bind parameters
         $stmt->bind_param("ss", $name, $pswHash);
         $stmt->execute();
-        echo "New records created successfully";
+        echo "je kunt nu inloggen";
     } else {
         echo "Error: " . $sql . "<br>" . $conn->error;
     }
 
     $stmt->close();
     $conn->close();
-    session_start();
-    header("location: overzicht.php");
-    exit();
-
 }
-
 ?>
 
 <!DOCTYPE html>
@@ -72,17 +115,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <button onclick="document.getElementById('id02').style.display='block'" style="width:auto;">Registreer</button>
     <button onclick="document.getElementById('id01').style.display='block'" style="width:auto;">Login</button>
 
-    <div id="id01" class="modal" <?php if ($nameErr != "" || $psw1Err != "" || $psw2Err != "" || $psw3Err != "") echo 'style="display:block"'; ?>>
+    <div id="id01" class="modal" <?php if ($loginNameErr != "" || $loginPswErr != "" || $loginErr != "") echo 'style="display:block"'; ?>>
 
-        <form class="modal-content animate" action="overzicht.php" method="post">
+        <form class="modal-content animate" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>" method="post">
             <div class="container">
                 <label for="uname"><b>Username</b></label>
-                <input type="text" placeholder="Enter Username" name="uname" required>
+                <input type="text" placeholder="Enter Username" name="username" required>
 
                 <label for="psw"><b>Password</b></label>
                 <input type="password" placeholder="Enter Password" name="psw" required>
 
-                <button type="submit">Login</button>
+                <button type="submit" name="login">Login</button>
+                <span class="error"><?php echo $loginErr; ?></span><br>
                 <label>
                     <input type="checkbox" checked="checked" name="remember"> Remember me
                 </label>
@@ -112,7 +156,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <span class="error"><?php echo $psw2Err; ?></span><br>
                 <span class="error"><?php echo $psw3Err; ?></span><br>
 
-                <button type="submit">registreer</button>
+                <button type="submit" name="registreer">registreer</button>
                 <label>
                     <input type="checkbox" checked="checked" name="remember"> Remember me
                 </label>

@@ -1,4 +1,9 @@
 <?php
+session_start();
+if (!isset($_SESSION["gebruiker_id"])) {
+    header("Location: index.php");
+    exit();
+}
 require_once 'includes/db.php';
 
 $sql = "SELECT * FROM items";
