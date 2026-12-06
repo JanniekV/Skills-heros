@@ -1,2 +1,2 @@
 # houd de database uit github
-db.php
+includes/db.php
